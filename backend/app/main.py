@@ -1,5 +1,10 @@
 #Import FastAPI to create REST API
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+#Database, models, schemas and CRUD function imports
+from backend.app.database import engine, Base, get_db
+from backend.app import models, schemas, crud
 
 #Create application instance
 app = FastAPI(
@@ -8,7 +13,10 @@ app = FastAPI(
     version="1.0.0"
 )
 
-#Root endpoint
+#Create database tables if they don't already exist
+Base.metadata.create_all(bind=engine)
+
+#ENDPOINTS
 @app.get("/")
 def home():
     return{
@@ -22,3 +30,102 @@ def health_check():
     return{
         "status": "healthy"
     }
+
+#GAME ENDPOINTS
+
+#CREATE - Add a game to the database
+@app.post("/games/", response_model=schemas.GameResponse, status_code=201)
+def create_game(game: schemas.GameCreate, db: Session = Depends(get_db)):
+    return crud.create_game(db, game)
+
+#READ - Get all available games 
+@app.get("/games/", response_model=list[schemas.GameResponse])
+def read_games(db: Session = Depends(get_db)):
+    return crud.get_games(db)
+
+#READ - Get one game
+@app.get("/games/{game_id}", response_model=schemas.GameResponse)
+def read_game(game_id: int, db: Session = Depends(get_db)):
+    game = crud.get_game(db, game_id)
+
+    if game is None:
+        raise HTTPException(status_code=404, detail="Game not found.")
+
+#UPDATE - Edit game information
+@app.put("/games/{game_id}", response_model=schemas.GameResponse)
+def edit_game(
+    game_id: int,
+    game_data: schemas.GameUpdate,
+    db: Session = Depends(get_db)
+):
+    game = crud.update_game(db, game_id, game_data)
+
+    if game is None:
+        raise HTTPException(status_code=404, detail="Game not found.")
+
+    return game
+
+#DELETE - Remove a game from the database
+@app.delete("/games/{game_id}")
+def remove_game(game_id: int, db: Session = Depends(get_db)):
+    result = crud.delete_game(db, game_id)
+
+    if result is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Remove this game from library before deleting"
+        )
+
+    return{"message": "Game deleted successfully."}
+
+#PERSONAL LIBRARY ENDPOINTS
+@app.post(
+    "/library/",
+    response_model=schemas.UserGameResponse,
+    status_code=201
+)
+def add_to_library(
+    entry: schemas.UserGameCreate,
+    db: Session = Depends(get_db)
+):
+    #Check that selected game exists
+    game = crud.get_game(db, entry.game_id)
+
+    if game is None:
+        raise HTTPException(status_code=404, detail="Game not found.")
+
+    return crud.create_user_game(db, entry)
+
+#READ - Retrieve the personal library
+@app.get("/library/", response_model=list[schemas.UserGameResponse])
+def read_library_entry(entry_id: int, db: Session = Depends(get_db)):
+    entry = crud.get_user_game(db, entry_id)
+
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Library entry not found.")
+
+    return entry 
+
+#UPDATE - Change platform or status 
+@app.patch("/library/{entry_id}", response_model=schemas.UserGameResponse)
+def edit_library_entry(
+    entry_id: int,
+    update_data: schemas.UserGameUpdate,
+    db: Session = Depends(get_db)
+):
+    entry = crud.update_user_game(db, entry_id, update_data)
+
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Library entry not found.")
+
+    return entry
+
+#DELETE - Remove a game from the personal library
+@app.delete("/library/{entry_id}")
+def remove_from_library(entry_id: int, db: Session = Depends(get_db)):
+    entry = crud.delete_user_game(db, entry_id)
+
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Library entry not found.")
+
+    return {"message": "Game removed from your library"}
