@@ -11,7 +11,7 @@ class GameCreate(BaseModel):
     rawg_id: Optional[int] = None
     description: Optional[str] = None
     release_date: Optional[date] = None
-    cover_image: Optional[str]
+    cover_image: Optional[str] = None
 
 class GameUpdate(BaseModel):
     title: Optional[str] = Field(default=None, min_length=1, max_length=200)

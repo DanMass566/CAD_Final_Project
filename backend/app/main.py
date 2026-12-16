@@ -7,6 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.database import engine, Base, get_db
 from backend.app import models, schemas, crud
 
+#RAWG search
+from backend.app.rawg import search_rawg_games
+
+import httpx
+
 #Create application instance
 app = FastAPI(
     title ="GameLogged API",
@@ -147,3 +152,33 @@ def remove_from_library(entry_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Library entry not found.")
 
     return {"message": "Game removed from your library"}
+
+
+#RAWG Search endpoint
+@app.get("/rawg/search")
+
+#Searches RAWG for games matching user search
+async def search_games(query: str):
+
+    #Prevent empty searches
+    if not query.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a game name."
+        )
+
+    try:
+        games = await search_rawg_games(query)
+        return games
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to communicate with RAWG."
+        )
