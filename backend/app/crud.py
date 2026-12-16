@@ -94,10 +94,10 @@ def update_user_game(
     for key, value in changes.items():
         setattr(db_entry, key, value)
 
-        db.commit()
-        db.refresh(db_entry)
+    db.commit()
+    db.refresh(db_entry)
 
-        return db_entry
+    return db_entry
 
 #DELETE - Remove a game from personal library
 def delete_user_game(db: Session, entry_id: int):

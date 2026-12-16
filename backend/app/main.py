@@ -88,6 +88,12 @@ def remove_game(game_id: int, db: Session = Depends(get_db)):
 
     if result is None:
         raise HTTPException(
+            status_code=404,
+            detail="Game not found."
+        )
+
+    if result is False:
+        raise HTTPException(
             status_code=409,
             detail="Remove this game from library before deleting"
         )
