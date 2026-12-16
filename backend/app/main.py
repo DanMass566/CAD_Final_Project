@@ -1,6 +1,7 @@
 #Import FastAPI to create REST API
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
+from fastapi.middleware.cors import CORSMiddleware
 
 #Database, models, schemas and CRUD function imports
 from backend.app.database import engine, Base, get_db
@@ -11,6 +12,14 @@ app = FastAPI(
     title ="GameLogged API",
     description="A personal video game library and tracking application.",
     version="1.0.0"
+)
+
+#Allow frontend to communicate with backend 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 #Create database tables if they don't already exist
@@ -50,6 +59,8 @@ def read_game(game_id: int, db: Session = Depends(get_db)):
 
     if game is None:
         raise HTTPException(status_code=404, detail="Game not found.")
+
+    return game
 
 #UPDATE - Edit game information
 @app.put("/games/{game_id}", response_model=schemas.GameResponse)
@@ -96,15 +107,22 @@ def add_to_library(
 
     return crud.create_user_game(db, entry)
 
-#READ - Retrieve the personal library
+#READ - Retrieve the entire personal library
 @app.get("/library/", response_model=list[schemas.UserGameResponse])
+def read_library(db: Session = Depends(get_db)):
+    return crud.get_user_games(db)
+
+
+#READ - Retrieve one specific library entry
+@app.get("/library/{entry_id}", response_model=schemas.UserGameResponse)
 def read_library_entry(entry_id: int, db: Session = Depends(get_db)):
     entry = crud.get_user_game(db, entry_id)
 
     if entry is None:
         raise HTTPException(status_code=404, detail="Library entry not found.")
 
-    return entry 
+    return entry
+
 
 #UPDATE - Change platform or status 
 @app.patch("/library/{entry_id}", response_model=schemas.UserGameResponse)
