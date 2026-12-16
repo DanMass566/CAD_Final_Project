@@ -377,9 +377,9 @@ function App() {
               onChange={e => setPlatform(e.target.value)}
             >
               <option>PC</option>
-              <option>Playstation 5</option>
-              <option>Xbox Series X</option>
-              <option>Nintendo Switch 2</option>
+              <option>PlayStation</option>
+              <option>Xbox</option>
+              <option>Nintendo</option>
             </select>
 
             <select
