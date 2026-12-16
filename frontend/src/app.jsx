@@ -2,28 +2,28 @@
 import { useEffect, useState } from 'preact/hooks';
 import './app.css';
 
-const API_URL = 'http://127.0.0.1:8000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
 function App() {
-  // Main application state
+  //Main application state
   const [games, setGames] = useState([]);
   const [library, setLibrary] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
 
-  // RAWG game search state
+  //RAWG game search state
   const [rawgSearch, setRawgSearch] = useState('');
   const [rawgResults, setRawgResults] = useState([]);
   const [rawgLoading, setRawgLoading] = useState(false);
   const [selectedRawgGame, setSelectedRawgGame] = useState(null);
 
-  // Form fields for adding a game
+  //Form fields for adding a game
   const [title, setTitle] = useState('');
   const [platform, setPlatform] = useState('PC');
   const [status, setStatus] = useState('backlog');
 
-  // Load games and personal library from FastAPI
+  //Load games and personal library from FastAPI
   async function loadLibrary() {
     try {
       const [gamesResponse, libraryResponse] = await Promise.all([
@@ -49,7 +49,7 @@ function App() {
     }
   }
 
-  // Search RAWG for games
+  //Search RAWG for games
   async function searchRawg(event) {
     event.preventDefault();
 
@@ -88,7 +88,7 @@ function App() {
     }
   }
 
-  // Select a RAWG search result
+  //Select a RAWG search result
   function selectRawgGame(game) {
     console.log('Selecting RAWG game:', game);
 
@@ -97,18 +97,18 @@ function App() {
     setMessage(`${game.title} selected!`);
   }
 
-  // Load the library when the application starts
+  //Load the library when the application starts
   useEffect(() => {
     loadLibrary();
   }, []);
 
-  // Add a new game and place it into the personal library
+  //Add a new game and place it into the personal library
   async function addGame(event) {
     event.preventDefault();
     setMessage('');
 
     try {
-      // Create the game in the database
+      //Create the game in the database
       const gameResponse = await fetch(`${API_URL}/games/`, {
         method: 'POST',
         headers: {
@@ -128,7 +128,7 @@ function App() {
 
       const newGame = await gameResponse.json();
 
-      // Add the game to the personal library
+      //Add the game to the personal library
       const libraryResponse = await fetch(`${API_URL}/library/`, {
         method: 'POST',
         headers: {
@@ -147,7 +147,7 @@ function App() {
         );
       }
 
-      // Clear the form and RAWG selection
+      //Clear the form and RAWG selection
       setTitle('');
       setSelectedRawgGame(null);
       setRawgSearch('');
@@ -162,7 +162,7 @@ function App() {
     }
   }
 
-  // Update a game's playing status
+  //Update a game's playing status
   async function updateStatus(entryId, newStatus) {
     try {
       const response = await fetch(`${API_URL}/library/${entryId}`, {
@@ -188,7 +188,7 @@ function App() {
     }
   }
 
-  // Remove a game from the personal library
+  //Remove a game from the personal library
   async function deleteGame(entryId) {
     if (!window.confirm('Remove this game from your library?')) {
       return;
@@ -212,18 +212,18 @@ function App() {
     }
   }
 
-  // Match library entries with their game information
+  //Match library entries with their game information
   const libraryGames = library.map(entry => ({
     ...entry,
     game: games.find(game => game.id === entry.game_id)
   }));
 
-  // Filter the personal library
+  //Filter the personal library
   const filteredGames = libraryGames.filter(item =>
     item.game?.title.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Calculate dashboard statistics
+  //Calculate dashboard statistics
   const completedCount = library.filter(
     item => item.status === 'completed'
   ).length;
@@ -236,7 +236,7 @@ function App() {
     item => item.status === 'backlog'
   ).length;
 
-  // Display loading screen while the library loads
+  //Display loading screen while the library loads
   if (loading) {
     return <div className="loading">Loading Gamelogged...</div>;
   }
